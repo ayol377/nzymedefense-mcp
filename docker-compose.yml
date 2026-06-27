@@ -1,0 +1,18 @@
+services:
+  nzyme-mcp:
+    build: .
+    image: nzyme-mcp:latest
+    container_name: nzyme-mcp
+    # Publish on the host loopback only — the MCP endpoint is never exposed
+    # beyond localhost.
+    ports:
+      - "127.0.0.1:8080:8080"
+    # Provide NZYME_BASE_URL / NZYME_USERNAME / NZYME_PASSWORD (and optional
+    # NZYME_ORG_ID / NZYME_TENANT_ID) via a local .env file.
+    env_file:
+      - .env
+    environment:
+      NZYME_MCP_TRANSPORT: http
+      NZYME_MCP_BIND: 0.0.0.0:8080
+      NZYME_MCP_HTTP_PATH: /mcp
+    restart: unless-stopped

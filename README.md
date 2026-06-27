@@ -61,6 +61,9 @@ All configuration is via environment variables (see [`.env.example`](.env.exampl
 | `NZYME_ORG_ID` | no | — | Default organization UUID |
 | `NZYME_TENANT_ID` | no | — | Default tenant UUID |
 | `NZYME_INSECURE` | no | `true` | Accept self-signed TLS (nzyme's default cert) |
+| `NZYME_MCP_TRANSPORT` | no | `stdio` | `stdio` or `http` (Streamable HTTP) |
+| `NZYME_MCP_BIND` | no | `127.0.0.1:8080` | HTTP listen address (http transport only) |
+| `NZYME_MCP_HTTP_PATH` | no | `/mcp` | HTTP endpoint path (http transport only) |
 | `NZYME_MCP_LOG` | no | `info` | Log level (logs go to **stderr**) |
 
 ### Authentication
@@ -117,6 +120,48 @@ claude mcp add nzyme \
   }
 }
 ```
+
+## HTTP transport (Docker / localhost)
+
+For a long-lived service instead of a per-host child process, run the
+**Streamable HTTP** transport. Set `NZYME_MCP_TRANSPORT=http`; it listens on
+`NZYME_MCP_BIND` (default `127.0.0.1:8080`) at `NZYME_MCP_HTTP_PATH` (default
+`/mcp`).
+
+```bash
+NZYME_MCP_TRANSPORT=http \
+NZYME_BASE_URL=https://nzyme.local:22900 \
+NZYME_USERNAME=mcp-bot@example.com NZYME_PASSWORD=change-me \
+./target/release/nzyme-mcp
+# MCP endpoint: http://127.0.0.1:8080/mcp
+```
+
+Point an HTTP-capable MCP host at it, e.g. with Claude Code:
+
+```bash
+claude mcp add --transport http nzyme http://127.0.0.1:8080/mcp
+```
+
+### Docker
+
+The image defaults to the HTTP transport and binds `0.0.0.0:8080` *inside* the
+container; publish it to the host **loopback only**.
+
+```bash
+docker build -t nzyme-mcp .
+docker run --rm --env-file .env -p 127.0.0.1:8080:8080 nzyme-mcp
+# MCP endpoint: http://127.0.0.1:8080/mcp
+```
+
+Or with Compose (publishes to `127.0.0.1:8080` and reads `.env`):
+
+```bash
+docker compose up --build
+```
+
+> Binding to the host loopback (`-p 127.0.0.1:8080:8080`) keeps the endpoint off
+> the network. The endpoint is unauthenticated, so do not expose it on `0.0.0.0`
+> on the host — front it with a reverse proxy/auth if you need remote access.
 
 ## Smoke test (no nzyme required)
 
